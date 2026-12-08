@@ -364,7 +364,6 @@
 
     <script src="../js/app.js"></script>
     <script src="../js/company-data.js"></script>
-    <script src="../js/icons-data.js"></script>
     <script>
         let currentVariant = 1;
 
@@ -374,6 +373,19 @@
             document.getElementById('var' + v).classList.add('active');
             updatePreview();
         }
+
+        // Signature images must be public HTTPS URLs, not embedded base64 data.
+        // Embedded images become inline attachments that show up as files in
+        // reply threads, and Outlook ignores CSS sizes and shows their full
+        // 512px/2000px size. The files in /email-assets are pre-sized (icons
+        // 48x48, logos 120px tall) and served by GitHub Pages.
+        const EMAIL_ASSET_BASE = 'https://vimtra.github.io/Custom-tools/email-assets/';
+        const ICON_URL = (name) => EMAIL_ASSET_BASE + name + '.png';
+        // width / height of each email-assets/logo-<company>.png
+        const SIGNATURE_LOGO_RATIO = {
+            vimtra: 2.3917, urpan: 2.7333, tekcog: 3.7917,
+            insight: 1.7167, techmynds: 3.125, startekpro: 2.35
+        };
 
         function updatePreview() {
             const companyKey = document.getElementById('companySelect').value;
@@ -422,13 +434,15 @@
                 if (!userLinkedin) return '';
                 const url = userLinkedin.startsWith('http') ? userLinkedin : 'https://' + userLinkedin;
                 if (iconOnly) {
-                    return `<td style="border-left: 1px solid #ddd; padding-left: 15px; margin-left: 10px; vertical-align: top;"><a href="${url}" style="text-decoration: none;"><img src="${EMAIL_ICONS.linkedin}" alt="LinkedIn" style="width: 24px; height: 24px;"></a></td>`;
+                    return `<td style="border-left: 1px solid #ddd; padding-left: 15px; margin-left: 10px; vertical-align: top;"><a href="${url}" style="text-decoration: none;"><img src="${ICON_URL('linkedin')}" alt="LinkedIn" width="24" height="24" border="0" style="width: 24px; height: 24px;"></a></td>`;
                 }
-                return `<div style="margin-top: 4px;"><a href="${url}" style="${socialStyle}"><img src="${EMAIL_ICONS.linkedin}" alt="LinkedIn" style="${iconStyle} width: 14px; height: 14px;"> My LinkedIn</a></div>`;
+                return `<div style="margin-top: 4px;"><a href="${url}" style="${socialStyle}"><img src="${ICON_URL('linkedin')}" alt="LinkedIn" width="14" height="14" border="0" style="${iconStyle} width: 14px; height: 14px;"> My LinkedIn</a></div>`;
             };
 
-            // Logo Selection (Signature specific or default)
-            const logoSrc = theme.logoDataSignature || theme.logoData;
+            // Logo Selection: small hosted PNG (see SIGNATURE_LOGO_RATIO)
+            const logoKey = SIGNATURE_LOGO_RATIO[companyKey] ? companyKey : 'vimtra';
+            const logoSrc = EMAIL_ASSET_BASE + 'logo-' + logoKey + '.png';
+            const logoW = (h) => Math.round(h * SIGNATURE_LOGO_RATIO[logoKey]);
 
             if (currentVariant === 1) {
                 // Classic Horizontal
@@ -436,12 +450,12 @@
                 <table cellpadding="0" cellspacing="0" border="0" style="margin: 0; padding: 0; font-family: Arial, sans-serif; font-size: 14px; line-height: 1.5; color: #333;">
                     <tr>
                         <td style="padding-right: 8px; border-right: 2px solid ${theme.primary}; vertical-align: top; text-align: center;">
-                            <img src="${logoSrc}" alt="${companyData.name}" style="height: 60px; display: block; margin: 0 auto;">
+                            <img src="${logoSrc}" alt="${companyData.name}" width="${logoW(60)}" height="60" border="0" style="width: ${logoW(60)}px; height: 60px; display: block; margin: 0 auto;">
                             <!-- Company Socials (Under Logo, Centered) -->
                             <div style="margin-top: 12px; text-align: center;">
-                                ${social.linkedin && showLinkedin ? `<a href="${social.linkedin}" style="text-decoration: none; display: inline-block; margin: 0 4px;"><img src="${EMAIL_ICONS.linkedin}" alt="LinkedIn" style="width: 18px; height: 18px; vertical-align: middle;"></a>` : ''}
-                                ${social.facebook && showFacebook ? `<a href="${social.facebook}" style="text-decoration: none; display: inline-block; margin: 0 4px;"><img src="${EMAIL_ICONS.facebook}" alt="Facebook" style="width: 18px; height: 18px; vertical-align: middle;"></a>` : ''}
-                                ${social.instagram && showInstagram ? `<a href="${social.instagram}" style="text-decoration: none; display: inline-block; margin: 0 4px;"><img src="${EMAIL_ICONS.instagram}" alt="Instagram" style="width: 18px; height: 18px; vertical-align: middle;"></a>` : ''}
+                                ${social.linkedin && showLinkedin ? `<a href="${social.linkedin}" style="text-decoration: none; display: inline-block; margin: 0 4px;"><img src="${ICON_URL('linkedin')}" alt="LinkedIn" width="18" height="18" border="0" style="width: 18px; height: 18px; vertical-align: middle;"></a>` : ''}
+                                ${social.facebook && showFacebook ? `<a href="${social.facebook}" style="text-decoration: none; display: inline-block; margin: 0 4px;"><img src="${ICON_URL('facebook')}" alt="Facebook" width="18" height="18" border="0" style="width: 18px; height: 18px; vertical-align: middle;"></a>` : ''}
+                                ${social.instagram && showInstagram ? `<a href="${social.instagram}" style="text-decoration: none; display: inline-block; margin: 0 4px;"><img src="${ICON_URL('instagram')}" alt="Instagram" width="18" height="18" border="0" style="width: 18px; height: 18px; vertical-align: middle;"></a>` : ''}
                             </div>
                             <!-- Address (Left Column) -->
                             ${address ? `<div style="margin-top: 14px; max-width: 150px; margin-left: auto; margin-right: auto; color: #777; font-size: 11px; line-height: 1.5; text-align: center; word-wrap: break-word;">${address}</div>` : ''}
@@ -453,15 +467,15 @@
                                         <div style="font-weight: bold; color: ${theme.primary}; font-size: 16px;">${name}</div>
                                         <div style="color: #666;">${title}</div>
                                     </td>
-                                    ${userLinkedin ? `<td style="border-left: 1px solid #ddd; padding-left: 12px; vertical-align: middle;"><a href="${userLinkedin.startsWith('http') ? userLinkedin : 'https://' + userLinkedin}" style="text-decoration: none;"><img src="${EMAIL_ICONS.linkedin}" alt="LinkedIn" style="width: 24px; height: 24px;"></a></td>` : ''}
+                                    ${userLinkedin ? `<td style="border-left: 1px solid #ddd; padding-left: 12px; vertical-align: middle;"><a href="${userLinkedin.startsWith('http') ? userLinkedin : 'https://' + userLinkedin}" style="text-decoration: none;"><img src="${ICON_URL('linkedin')}" alt="LinkedIn" width="24" height="24" border="0" style="width: 24px; height: 24px;"></a></td>` : ''}
                                 </tr>
                             </table>
                             
                             <div style="font-size: 13px;">
-                                ${mobile ? `<div style="margin-bottom: 6px;"><img src="${EMAIL_ICONS.mobile}" alt="Mobile" style="${iconStyle}"> ${mobile}</div>` : ''}
-                                ${phone ? `<div style="margin-bottom: 6px;"><img src="${EMAIL_ICONS.phone}" alt="Phone" style="${iconStyle}"> ${phone}</div>` : ''}
-                                <div style="margin-bottom: 6px;"><img src="${EMAIL_ICONS.email}" alt="Email" style="${iconStyle}"> <a href="mailto:${email}" style="color: #333; text-decoration: none;">${email}</a></div>
-                                <div><img src="${EMAIL_ICONS.website}" alt="Web" style="${iconStyle}"> <a href="https://${displayWebsite}" style="color: #333; text-decoration: none;">${displayWebsite}</a></div>
+                                ${mobile ? `<div style="margin-bottom: 6px;"><img src="${ICON_URL('mobile')}" alt="Mobile" width="16" height="16" border="0" style="${iconStyle}"> ${mobile}</div>` : ''}
+                                ${phone ? `<div style="margin-bottom: 6px;"><img src="${ICON_URL('phone')}" alt="Phone" width="16" height="16" border="0" style="${iconStyle}"> ${phone}</div>` : ''}
+                                <div style="margin-bottom: 6px;"><img src="${ICON_URL('email')}" alt="Email" width="16" height="16" border="0" style="${iconStyle}"> <a href="mailto:${email}" style="color: #333; text-decoration: none;">${email}</a></div>
+                                <div><img src="${ICON_URL('website')}" alt="Web" width="16" height="16" border="0" style="${iconStyle}"> <a href="https://${displayWebsite}" style="color: #333; text-decoration: none;">${displayWebsite}</a></div>
                             </div>
                         </td>
                     </tr>
@@ -478,22 +492,22 @@
                                         <div style="font-weight: 700; color: ${theme.primary}; font-size: 18px; letter-spacing: 0.5px;">${name}</div>
                                         <div style="text-transform: uppercase; font-size: 11px; color: #666; letter-spacing: 1px;">${title}</div>
                                     </td>
-                                    ${userLinkedin ? `<td style="border-left: 1px solid #ddd; padding-left: 12px; vertical-align: middle;"><a href="${userLinkedin.startsWith('http') ? userLinkedin : 'https://' + userLinkedin}" style="text-decoration: none;"><img src="${EMAIL_ICONS.linkedin}" alt="LinkedIn" style="width: 24px; height: 24px;"></a></td>` : ''}
+                                    ${userLinkedin ? `<td style="border-left: 1px solid #ddd; padding-left: 12px; vertical-align: middle;"><a href="${userLinkedin.startsWith('http') ? userLinkedin : 'https://' + userLinkedin}" style="text-decoration: none;"><img src="${ICON_URL('linkedin')}" alt="LinkedIn" width="24" height="24" border="0" style="width: 24px; height: 24px;"></a></td>` : ''}
                                 </tr>
                             </table>
                         </td>
                     </tr>
                     <tr>
                         <td style="padding-bottom: 15px;">
-                            <img src="${logoSrc}" alt="${companyData.name}" style="height: 45px; display: block;">
+                            <img src="${logoSrc}" alt="${companyData.name}" width="${logoW(45)}" height="45" border="0" style="width: ${logoW(45)}px; height: 45px; display: block;">
                         </td>
                     </tr>
                      <tr>
                         <td style="font-size: 13px; line-height: 1.6; border-top: 1px solid #eee; padding-top: 10px;">
-                            ${mobile ? `<img src="${EMAIL_ICONS.mobile}" alt="M" style="${iconStyle}"> ${mobile} &nbsp; ` : ''}
-                            ${phone ? `<img src="${EMAIL_ICONS.phone}" alt="P" style="${iconStyle}"> ${phone}` : ''}<br>
-                            <img src="${EMAIL_ICONS.email}" alt="E" style="${iconStyle}"> <a href="mailto:${email}" style="color: #555; text-decoration: none;">${email}</a><br>
-                            <img src="${EMAIL_ICONS.website}" alt="W" style="${iconStyle}"> <a href="https://${displayWebsite}" style="color: #555; text-decoration: none;">${displayWebsite}</a>
+                            ${mobile ? `<img src="${ICON_URL('mobile')}" alt="M" width="16" height="16" border="0" style="${iconStyle}"> ${mobile} &nbsp; ` : ''}
+                            ${phone ? `<img src="${ICON_URL('phone')}" alt="P" width="16" height="16" border="0" style="${iconStyle}"> ${phone}` : ''}<br>
+                            <img src="${ICON_URL('email')}" alt="E" width="16" height="16" border="0" style="${iconStyle}"> <a href="mailto:${email}" style="color: #555; text-decoration: none;">${email}</a><br>
+                            <img src="${ICON_URL('website')}" alt="W" width="16" height="16" border="0" style="${iconStyle}"> <a href="https://${displayWebsite}" style="color: #555; text-decoration: none;">${displayWebsite}</a>
                         </td>
                     </tr>
                 </table>`;
@@ -503,17 +517,17 @@
                 <table cellpadding="0" cellspacing="0" border="0" style="font-family: Arial, sans-serif; font-size: 13px; color: #333;">
                     <tr>
                         <td style="vertical-align: middle; padding-right: 12px;">
-                            <img src="${logoSrc}" alt="${companyData.name}" style="height: 40px; display: block;">
+                            <img src="${logoSrc}" alt="${companyData.name}" width="${logoW(40)}" height="40" border="0" style="width: ${logoW(40)}px; height: 40px; display: block;">
                         </td>
                         <td style="border-left: 2px solid ${theme.primary}; padding-left: 12px; vertical-align: middle;">
                             <div style="font-weight: 600; color: ${theme.primary}; font-size: 14px;">
-                                ${name}${userLinkedin ? ` <a href="${userLinkedin.startsWith('http') ? userLinkedin : 'https://' + userLinkedin}" style="text-decoration: none; margin-left: 5px;"><img src="${EMAIL_ICONS.linkedin}" alt="LinkedIn" style="width: 14px; height: 14px; vertical-align: middle;"></a>` : ''}
+                                ${name}${userLinkedin ? ` <a href="${userLinkedin.startsWith('http') ? userLinkedin : 'https://' + userLinkedin}" style="text-decoration: none; margin-left: 5px;"><img src="${ICON_URL('linkedin')}" alt="LinkedIn" width="14" height="14" border="0" style="width: 14px; height: 14px; vertical-align: middle;"></a>` : ''}
                             </div>
                             <div style="color: #666; font-size: 12px;">${title}</div>
                             <div style="margin-top: 6px; font-size: 12px;">
-                                <a href="mailto:${email}" style="color: #555; text-decoration: none;"><img src="${EMAIL_ICONS.email}" alt="E" style="width: 12px; height: 12px; vertical-align: middle; margin-right: 3px;">${email}</a>
+                                <a href="mailto:${email}" style="color: #555; text-decoration: none;"><img src="${ICON_URL('email')}" alt="E" width="12" height="12" border="0" style="width: 12px; height: 12px; vertical-align: middle; margin-right: 3px;">${email}</a>
                                 <span style="color: #ccc; margin: 0 6px;">|</span>
-                                <a href="https://${displayWebsite}" style="color: #555; text-decoration: none;"><img src="${EMAIL_ICONS.website}" alt="W" style="width: 12px; height: 12px; vertical-align: middle; margin-right: 3px;">${displayWebsite}</a>
+                                <a href="https://${displayWebsite}" style="color: #555; text-decoration: none;"><img src="${ICON_URL('website')}" alt="W" width="12" height="12" border="0" style="width: 12px; height: 12px; vertical-align: middle; margin-right: 3px;">${displayWebsite}</a>
                             </div>
                         </td>
                     </tr>
